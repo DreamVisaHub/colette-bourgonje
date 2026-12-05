@@ -8,6 +8,8 @@ export type NavSectionId =
   | 'parents-students'
   | 'programs'
   | 'scc'
+  | 'careers'
+  | 'verify-offer'
   | 'contact'
   | 'registration';
 
@@ -21,10 +23,14 @@ export const NAV_LINKS: ReadonlyArray<{ id: NavSectionId; label: string; href: s
   { id: 'home', label: 'Home', href: '#home' },
   { id: 'our-school', label: 'Our School', href: '#our-school' },
   { id: 'programs', label: 'Programs', href: '#programs' },
-  { id: 'registration', label: 'Registration', href: '#registration' },
   { id: 'parents-students', label: 'Parents & Students', href: '#parents-students' },
-  { id: 'scc', label: 'Community Council', href: '#scc' },
+  { id: 'careers', label: 'Careers', href: '#careers' },
   { id: 'contact', label: 'Contact', href: '#contact' },
+];
+
+const MOBILE_EXTRA_LINKS: ReadonlyArray<{ id: NavSectionId; label: string; href: string }> = [
+  { id: 'scc', label: 'School Community Council', href: '#scc' },
+  { id: 'verify-offer', label: 'Offer Verification', href: '#verify-offer' },
 ];
 
 export function Navbar({ activeSection, onNavigate, onOpenRegistration }: NavbarProps) {
@@ -84,10 +90,12 @@ export function Navbar({ activeSection, onNavigate, onOpenRegistration }: Navbar
         {/* Zone 2: Clean Single-Line Editorial Navigation Links */}
         <nav
           aria-label="Primary Navigation"
-          className="hidden lg:flex items-center gap-3 xl:gap-5 2xl:gap-7 text-[12.5px] xl:text-[14px] font-medium text-[#1E293B]/85"
+          className="hidden lg:flex items-center gap-4 xl:gap-6 2xl:gap-8 text-[13px] xl:text-[14px] font-medium text-[#1E293B]/85"
         >
           {NAV_LINKS.map((link) => {
-            const isActive = activeSection === link.id;
+            const isActive =
+              activeSection === link.id ||
+              (link.id === 'careers' && activeSection === 'verify-offer');
             return (
               <a
                 key={link.href}
@@ -139,8 +147,10 @@ export function Navbar({ activeSection, onNavigate, onOpenRegistration }: Navbar
         <div className="lg:hidden fixed inset-x-0 top-[82px] sm:top-[88px] bottom-0 z-50 bg-[#F4F7FB] border-t border-[#113E6B]/12 overflow-y-auto">
           <div className="max-w-xl mx-auto px-6 py-8 flex flex-col justify-between min-h-full gap-8">
             <nav aria-label="Mobile Navigation" className="flex flex-col divide-y divide-[#113E6B]/10">
-              {NAV_LINKS.map((link, idx) => {
-                const isActive = activeSection === link.id;
+              {[...NAV_LINKS, ...MOBILE_EXTRA_LINKS].map((link, idx) => {
+                const isActive =
+                  activeSection === link.id ||
+                  (link.id === 'careers' && activeSection === 'verify-offer');
                 return (
                   <a
                     key={link.href}
@@ -151,9 +161,7 @@ export function Navbar({ activeSection, onNavigate, onOpenRegistration }: Navbar
                       isActive ? 'text-[#0284C7]' : 'text-[#113E6B] hover:text-[#0284C7]'
                     }`}
                   >
-                    <span>
-                      {link.label === 'Community Council' ? 'School Community Council' : link.label}
-                    </span>
+                    <span>{link.label}</span>
                     <span className="text-xs font-sans font-medium text-[#475569] tabular-nums">
                       0{idx + 1}
                     </span>

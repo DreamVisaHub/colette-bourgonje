@@ -1,40 +1,50 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
 import { NAV_LINKS, Navbar, type NavSectionId } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { WelcomeSection } from './components/WelcomeSection';
 import { LearningEnvironmentSection } from './components/LearningEnvironmentSection';
 import { ProgramsSection } from './components/ProgramsSection';
 import { ParentsStudentsSection } from './components/ParentsStudentsSection';
-import {
-  CommunityCouncilSection,
-} from './components/CommunityAndNewsSection';
-import {
-  ContactAndFooter,
-  ContactSection,
-  SchoolFooter,
-} from './components/ContactAndFooter';
+import { CommunityCouncilSection } from './components/CommunityAndNewsSection';
+import { ContactSection, SchoolFooter } from './components/ContactAndFooter';
 import {
   RegistrationSection,
   type RegistrationPreset,
 } from './components/RegistrationSection';
 import { InteractiveModals, type ActiveModalState } from './components/InteractiveModals';
+import { CareersPage } from './components/CareersPage';
 import type { ProgramItem, ResourceModalId } from './data/schoolData';
 
 const VALID_SECTIONS = new Set<NavSectionId>([
   ...NAV_LINKS.map((link) => link.id),
   'registration',
+  'careers',
+  'verify-offer',
 ]);
 
-function getSectionFromHash(): NavSectionId {
-  const raw = window.location.hash.replace('#', '') as NavSectionId;
-  return VALID_SECTIONS.has(raw) ? raw : 'home';
+function isCareersRoute(section: NavSectionId): boolean {
+  return section === 'careers' || section === 'verify-offer';
+}
+
+function getSectionFromLocation(): NavSectionId {
+  const hashRaw = window.location.hash.replace('#', '') as NavSectionId;
+  if (VALID_SECTIONS.has(hashRaw)) {
+    return hashRaw;
+  }
+
+  const pathname = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+  if (pathname === 'careers') return 'careers';
+  if (pathname === 'verify-offer' || pathname === 'offer-verification') return 'verify-offer';
+
+  return 'home';
 }
 
 export default function App() {
   const [activeModal, setActiveModal] = useState<ActiveModalState>(null);
-  const [activeSection, setActiveSection] = useState<NavSectionId>(getSectionFromHash);
+  const [activeSection, setActiveSection] = useState<NavSectionId>(getSectionFromLocation);
   const [registrationPreset, setRegistrationPreset] = useState<RegistrationPreset>('transfer');
+
+  const showingCareersPage = isCareersRoute(activeSection);
 
   const scrollToSection = (sectionId: string) => {
     const el = document.getElementById(sectionId);
@@ -44,29 +54,34 @@ export default function App() {
   };
 
   useEffect(() => {
-    const onHashChange = () => {
-      const section = getSectionFromHash();
+    const onLocationChange = () => {
+      const section = getSectionFromLocation();
       setActiveSection(section);
       if (section === 'home') {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } else {
-        scrollToSection(section);
+        setTimeout(() => scrollToSection(section), 60);
       }
     };
 
-    window.addEventListener('hashchange', onHashChange);
+    window.addEventListener('hashchange', onLocationChange);
+    window.addEventListener('popstate', onLocationChange);
 
-    // Initial hash scroll if present
-    const initialSection = getSectionFromHash();
+    const initialSection = getSectionFromLocation();
     if (initialSection !== 'home') {
       setTimeout(() => scrollToSection(initialSection), 100);
     }
 
-    return () => window.removeEventListener('hashchange', onHashChange);
+    return () => {
+      window.removeEventListener('hashchange', onLocationChange);
+      window.removeEventListener('popstate', onLocationChange);
+    };
   }, []);
 
-  // IntersectionObserver to highlight current active navbar button on scroll
+  // IntersectionObserver to highlight current active navbar button on scroll (main school page)
   useEffect(() => {
+    if (showingCareersPage) return undefined;
+
     const sectionIds: NavSectionId[] = [
       'home',
       'our-school',
@@ -98,16 +113,31 @@ export default function App() {
     });
 
     return () => observer.disconnect();
-  }, []);
+  }, [showingCareersPage]);
 
   const handleNavigate = (section: NavSectionId) => {
+    const wasCareers = isCareersRoute(activeSection);
+    const willBeCareers = isCareersRoute(section);
+
     setActiveSection(section);
     const targetHash = `#${section}`;
     if (window.location.hash !== targetHash) {
       window.history.pushState(null, '', targetHash);
     }
+
+    if (willBeCareers) {
+      if (section === 'verify-offer') {
+        setTimeout(() => scrollToSection('verify-offer'), wasCareers ? 10 : 80);
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      return;
+    }
+
     if (section === 'home') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (wasCareers) {
+      setTimeout(() => scrollToSection(section), 80);
     } else {
       scrollToSection(section);
     }
@@ -140,32 +170,41 @@ export default function App() {
       />
 
       <main className="flex-1">
-        {/* Section 1: Home / Hero */}
-        <HeroSection onOpenResource={openResource} />
+        {showingCareersPage ? (
+          <CareersPage
+            onBackHome={() => handleNavigate('home')}
+            focusSection={activeSection === 'verify-offer' ? 'verify-offer' : 'careers'}
+          />
+        ) : (
+          <>
+            {/* Section 1: Home / Hero */}
+            <HeroSection onOpenResource={openResource} />
 
-        {/* Section 2: Our School & Learning Environment */}
-        <WelcomeSection onOpenRegistration={openRegistration} />
-        <LearningEnvironmentSection
-          onSelectPillar={(pillar) => setActiveModal({ type: 'pillar', pillar })}
-        />
+            {/* Section 2: Our School & Learning Environment */}
+            <WelcomeSection onOpenRegistration={openRegistration} />
+            <LearningEnvironmentSection
+              onSelectPillar={(pillar) => setActiveModal({ type: 'pillar', pillar })}
+            />
 
-        {/* Section 3: Programs */}
-        <ProgramsSection onProgramAction={handleProgramAction} />
+            {/* Section 3: Programs */}
+            <ProgramsSection onProgramAction={handleProgramAction} />
 
-        {/* Section 4: Dedicated School Registration Section with Kinetic Typography & Kids Animation */}
-        <RegistrationSection
-          preset={registrationPreset}
-          onBackHome={() => handleNavigate('home')}
-        />
+            {/* Section 4: Dedicated School Registration Section with Kinetic Typography & Kids Animation */}
+            <RegistrationSection
+              preset={registrationPreset}
+              onBackHome={() => handleNavigate('home')}
+            />
 
-        {/* Section 5: Parents & Students */}
-        <ParentsStudentsSection onOpenResource={openResource} />
+            {/* Section 5: Parents & Students */}
+            <ParentsStudentsSection onOpenResource={openResource} />
 
-        {/* Section 6: School Community Council */}
-        <CommunityCouncilSection onOpenSccModal={() => setActiveModal({ type: 'scc' })} />
+            {/* Section 6: School Community Council */}
+            <CommunityCouncilSection onOpenSccModal={() => setActiveModal({ type: 'scc' })} />
 
-        {/* Section 7: Contact */}
-        <ContactSection />
+            {/* Section 7: Contact */}
+            <ContactSection />
+          </>
+        )}
       </main>
 
       <SchoolFooter

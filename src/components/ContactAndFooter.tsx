@@ -328,6 +328,24 @@ export function SchoolFooter({
                 </li>
                 <li>
                   <a
+                    href="#careers"
+                    onClick={(e) => handleFooterNav(e, 'careers')}
+                    className="hover:text-[#F5A623] transition-colors"
+                  >
+                    Careers
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#verify-offer"
+                    onClick={(e) => handleFooterNav(e, 'verify-offer')}
+                    className="hover:text-[#F5A623] transition-colors"
+                  >
+                    Offer Verification
+                  </a>
+                </li>
+                <li>
+                  <a
                     href="#contact"
                     onClick={(e) => handleFooterNav(e, 'contact')}
                     className="hover:text-[#F5A623] transition-colors"
